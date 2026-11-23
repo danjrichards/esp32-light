@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+venv/
+.DS_Store
+include/wifi_credentials.h

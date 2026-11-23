@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bethan's light</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23FFB703' stroke-width='1.8' stroke-linecap='round'%3E%3Cline x1='16' y1='2' x2='16' y2='4.5'/%3E%3Cline x1='6' y1='6' x2='8' y2='8'/%3E%3Cline x1='26' y1='6' x2='24' y2='8'/%3E%3Cline x1='2' y1='14' x2='4.5' y2='14'/%3E%3Cline x1='30' y1='14' x2='27.5' y2='14'/%3E%3C/g%3E%3Cpath d='M10 22h12v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z' fill='%233D405B'/%3E%3Ccircle cx='16' cy='25.5' r='1.6' fill='%23F4A261'/%3E%3Cpath d='M5 21C5 9 10 5 16 5s11 4 11 16z' fill='%23F4A261'/%3E%3Cpath d='M7 20C7 11 11 7 16 7s9 4 9 13z' fill='%23FFE3A8'/%3E%3Cpath d='M10 16C9 13 12 9 15 8' stroke='%23FFFFFF' stroke-width='1.5' stroke-linecap='round' fill='none' opacity='0.8'/%3E%3Cellipse cx='16' cy='21' rx='11' ry='2.5' fill='%23F4A261'/%3E%3Cellipse cx='16' cy='20.5' rx='9.5' ry='1.8' fill='%23FFE3A8'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b0f19 0%, #151b2e 50%, #201633 100%);
+      --card-bg: rgba(23, 27, 44, 0.78);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.35);
+      --control-bg: rgba(255, 255, 255, 0.05);
+      --control-border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 27rem;
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--card-border);
+      border-radius: 1.5rem;
+      padding: 1.75rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 35px rgba(120, 50, 180, 0.15);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    #light-icon {
+      width: 2.75rem;
+      height: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: filter 0.3s ease;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .status-dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .status-dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    .status-dot.syncing {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .control-card {
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      border-radius: 1rem;
+      padding: 0.95rem 1.1rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .control-card:focus-within {
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .label-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .label-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Modern Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 3.25rem;
+      height: 1.85rem;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-pill {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 9999px;
+    }
+
+    .slider-pill:before {
+      position: absolute;
+      content: "";
+      height: 1.4rem;
+      width: 1.4rem;
+      left: 0.22rem;
+      bottom: 0.22rem;
+      background-color: #fff;
+      transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+
+    input:checked + .slider-pill {
+      background-color: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+    }
+
+    input:checked + .slider-pill:before {
+      transform: translateX(1.4rem);
+    }
+
+    /* Range slider */
+    .range-group {
+      margin-top: 0.8rem;
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.55rem;
+    }
+
+    .range-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+      padding: 0.15rem 0.5rem;
+      border-radius: 0.35rem;
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 0.5rem;
+      border-radius: 9999px;
+      background: #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 50%;
+      background: #f8fafc;
+      cursor: pointer;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Color picker */
+    .color-picker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .color-input-btn {
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .color-input-btn:hover {
+      transform: scale(1.08);
+      border-color: #fff;
+    }
+
+    .color-input-btn::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .color-input-btn::-webkit-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    .hex-label {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Preset section */
+    .preset-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-top: 0.2rem;
+      padding-top: 0.2rem;
+    }
+
+    .preset-subheading {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.45rem;
+    }
+
+    .store-btn {
+      aspect-ratio: 1;
+      border-radius: 0.65rem;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.8);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .store-btn:hover {
+      transform: translateY(-2px);
+      border-color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .store-btn:active {
+      transform: scale(0.92);
+    }
+
+    .restore-btn {
+      padding: 0.45rem 0;
+      border-radius: 0.55rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+      text-align: center;
+    }
+
+    .restore-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: translateY(-1px);
+      color: #fff;
+    }
+
+    .restore-btn:active {
+      transform: scale(0.93);
+    }
+
+    #status {
+      min-height: 1.25rem;
+      font-size: 0.75rem;
+      color: #ef4444;
+      text-align: center;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <span id="light-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g stroke="#FFB703" stroke-width="1.8" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="4.5"/><line x1="6" y1="6" x2="8" y2="8"/><line x1="26" y1="6" x2="24" y2="8"/><line x1="2" y1="14" x2="4.5" y2="14"/><line x1="30" y1="14" x2="27.5" y2="14"/></g><path d="M10 22h12v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#3D405B"/><circle cx="16" cy="25.5" r="1.6" fill="#F4A261"/><path d="M5 21C5 9 10 5 16 5s11 4 11 16z" fill="#F4A261"/><path d="M7 20C7 11 11 7 16 7s9 4 9 13z" fill="#FFE3A8"/><path d="M10 16C9 13 12 9 15 8" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.8"/><ellipse cx="16" cy="21" rx="11" ry="2.5" fill="#F4A261"/><ellipse cx="16" cy="20.5" rx="9.5" ry="1.8" fill="#FFE3A8"/></svg>
+        </span>
+        <div>
+          <h1>Bethan's light</h1>
+        </div>
+      </div>
+      <div class="status-badge">
+        <span id="status-dot" class="status-dot syncing"></span>
+        <span id="status-text">Connecting</span>
+      </div>
+    </header>
+
+    <main class="control-section">
+      <!-- Power Card -->
+      <div class="control-card row">
+        <div>
+          <div class="label-title">Power</div>
+          <div class="label-subtitle" id="power-sub">Turn desk light on/off</div>
+        </div>
+        <label class="toggle-switch">
+          <input id="on" type="checkbox">
+          <span class="slider-pill"></span>
+        </label>
+      </div>
+
+      <!-- Brightness Card -->
+      <div class="control-card">
+        <div class="range-header">
+          <div>
+            <div class="label-title">Brightness</div>
+            <div class="label-subtitle">Adjust light intensity</div>
+          </div>
+          <span id="brightness-val" class="range-val">128</span>
+        </div>
+        <div class="range-group">
+          <input id="brightness" type="range" min="1" max="255" value="128">
+        </div>
+      </div>
+
+      <!-- NeoPixel Ring Color Card -->
+      <div class="control-card">
+        <div class="row">
+          <div>
+            <div class="label-title">Ring Light Color</div>
+            <div class="label-subtitle">12-LED addressable ring hue</div>
+          </div>
+          <div class="color-picker-wrapper">
+            <span id="hex-val" class="hex-label">#FFFFFF</span>
+            <input id="color" type="color" value="#ffffff" class="color-input-btn">
+          </div>
+        </div>
+
+        <!-- 6 Favorite Color Stores (2 Rows of 6 Buttons) -->
+        <div class="preset-section">
+          <div>
+            <div class="preset-subheading">
+              <span>Color & Brightness Presets</span>
+              <span style="font-size:0.65rem; opacity:0.7;">Click color to save</span>
+            </div>
+            <div class="preset-grid" id="store-grid">
+              <!-- 6 store buttons showing brightness -->
+              <button type="button" class="store-btn" data-slot="0" title="Store current color & brightness into Slot 1">128</button>
+              <button type="button" class="store-btn" data-slot="1" title="Store current color & brightness into Slot 2">128</button>
+              <button type="button" class="store-btn" data-slot="2" title="Store current color & brightness into Slot 3">128</button>
+              <button type="button" class="store-btn" data-slot="3" title="Store current color & brightness into Slot 4">128</button>
+              <button type="button" class="store-btn" data-slot="4" title="Store current color & brightness into Slot 5">128</button>
+              <button type="button" class="store-btn" data-slot="5" title="Store current color & brightness into Slot 6">128</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="preset-subheading">
+              <span>Restore Favorite</span>
+              <span style="font-size:0.65rem; opacity:0.7;">Click to apply</span>
+            </div>
+            <div class="preset-grid" id="restore-grid">
+              <!-- 6 restore buttons -->
+              <button type="button" class="restore-btn" data-slot="0" title="Apply Slot 1 color">1</button>
+              <button type="button" class="restore-btn" data-slot="1" title="Apply Slot 2 color">2</button>
+              <button type="button" class="restore-btn" data-slot="2" title="Apply Slot 3 color">3</button>
+              <button type="button" class="restore-btn" data-slot="3" title="Apply Slot 4 color">4</button>
+              <button type="button" class="restore-btn" data-slot="4" title="Apply Slot 5 color">5</button>
+              <button type="button" class="restore-btn" data-slot="5" title="Apply Slot 6 color">6</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Discrete RGB LED Card (Pins 0, 1, 2) -->
+      <div class="control-card">
+        <div class="row">
+          <div>
+            <div class="label-title">RGB LED (Pins 0, 1, 2)</div>
+            <div class="label-subtitle">Independent indicator / accent LED</div>
+          </div>
+          <label class="toggle-switch">
+            <input id="rgb-on" type="checkbox">
+            <span class="slider-pill"></span>
+          </label>
+        </div>
+
+        <div class="row" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+          <span style="font-size: 0.85rem; color: var(--text-muted);">LED Color</span>
+          <div class="color-picker-wrapper">
+            <span id="rgb-hex-val" class="hex-label">#FFFFFF</span>
+            <input id="rgb-color" type="color" value="#ffffff" class="color-input-btn">
+          </div>
+        </div>
+
+        <!-- RGB Brightness Slider -->
+        <div class="range-group" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="range-header">
+            <span style="font-size: 0.85rem; color: var(--text-muted);">LED Brightness</span>
+            <span id="rgb-brightness-val" class="range-val">128</span>
+          </div>
+          <input id="rgb-brightness" type="range" min="1" max="255" value="128">
+        </div>
+
+        <!-- Quick color buttons for RGB LED -->
+        <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.45rem; margin-top: 0.75rem;">
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#FF0000" style="border-left: 3px solid #FF0000;">Red</button>
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#00FF00" style="border-left: 3px solid #00FF00;">Grn</button>
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#0000FF" style="border-left: 3px solid #0000FF;">Blu</button>
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#FFD166" style="border-left: 3px solid #FFD166;">Yel</button>
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#9B5DE5" style="border-left: 3px solid #9B5DE5;">Pur</button>
+          <button type="button" class="rgb-quick-btn restore-btn" data-color="#FFFFFF" style="border-left: 3px solid #FFFFFF;">Wht</button>
+        </div>
+      </div>
+    </main>
+
+    <p id="status" role="status"></p>
+  </div>
+
+  <script>
+    const on = document.getElementById('on');
+    const brightness = document.getElementById('brightness');
+    const brightnessVal = document.getElementById('brightness-val');
+    const color = document.getElementById('color');
+    const hexVal = document.getElementById('hex-val');
+    const rgbOn = document.getElementById('rgb-on');
+    const rgbBrightness = document.getElementById('rgb-brightness');
+    const rgbBrightnessVal = document.getElementById('rgb-brightness-val');
+    const rgbColor = document.getElementById('rgb-color');
+    const rgbHexVal = document.getElementById('rgb-hex-val');
+    const statusText = document.getElementById('status-text');
+    const statusDot = document.getElementById('status-dot');
+    const statusError = document.getElementById('status');
+    const favicon = document.getElementById('favicon');
+    const pageIcon = document.getElementById('light-icon');
+    const storeButtons = document.querySelectorAll('.store-btn');
+    const restoreButtons = document.querySelectorAll('.restore-btn');
+
+    let busy = false;
+    let initialized = false;
+    let lastState = null;
+
+    // Default 6 favorite presets (color and brightness)
+    const DEFAULT_PRESETS = [
+      { color: '#FF5964', brightness: 220 },
+      { color: '#FFB703', brightness: 200 },
+      { color: '#FFE3A8', brightness: 180 },
+      { color: '#06D6A0', brightness: 160 },
+      { color: '#118AB2', brightness: 160 },
+      { color: '#9B5DE5', brightness: 190 }
+    ];
+    let favPresets = DEFAULT_PRESETS.map(p => ({ ...p }));
+
+    function updateStoreButtonsUI() {
+      storeButtons.forEach((btn, index) => {
+        const preset = favPresets[index];
+        btn.style.backgroundColor = preset.color;
+        btn.textContent = preset.brightness;
+        btn.title = `Slot ${index + 1}: ${preset.color} @ brightness ${preset.brightness} (Click to overwrite)`;
+      });
+    }
+
+    function loadFavorites() {
+      try {
+        const saved = localStorage.getItem('bethans_light_favs');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 6) {
+            favPresets = parsed.map((item, idx) => {
+              if (typeof item === 'string') {
+                return { color: item, brightness: DEFAULT_PRESETS[idx].brightness };
+              }
+              return {
+                color: item.color || DEFAULT_PRESETS[idx].color,
+                brightness: Math.max(1, Math.min(255, Number(item.brightness) || 128))
+              };
+            });
+          }
+        }
+      } catch (e) {}
+
+      updateStoreButtonsUI();
+    }
+
+    function saveFavorite(slotIndex) {
+      const currentColor = color.value;
+      const currentBrightness = Math.max(1, Math.min(255, Number(brightness.value) || 128));
+      favPresets[slotIndex] = {
+        color: currentColor,
+        brightness: currentBrightness
+      };
+      updateStoreButtonsUI();
+      try {
+        localStorage.setItem('bethans_light_favs', JSON.stringify(favPresets));
+      } catch (e) {}
+
+      // Visual flash feedback
+      storeButtons[slotIndex].style.transform = 'scale(1.15)';
+      setTimeout(() => {
+        storeButtons[slotIndex].style.transform = '';
+      }, 200);
+    }
+
+    async function restoreFavorite(slotIndex) {
+      const chosen = favPresets[slotIndex];
+      if (!chosen) return;
+      color.value = chosen.color;
+      hexVal.textContent = chosen.color.toUpperCase();
+      brightness.value = chosen.brightness;
+      brightnessVal.textContent = chosen.brightness;
+      await sendUpdate({
+        color: chosen.color,
+        brightness: chosen.brightness
+      });
+    }
+
+    // Attach favorite handlers
+    storeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slot = Number(btn.dataset.slot);
+        saveFavorite(slot);
+      });
+    });
+
+    restoreButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slot = Number(btn.dataset.slot);
+        restoreFavorite(slot);
+      });
+    });
+
+    function updateIcon(state) {
+      const domeColor = state.on ? state.color : '#6c757d';
+      const glowStroke = state.on ? state.color : 'transparent';
+      const baseColor = state.on ? '#3D405B' : '#495057';
+      const rimColor = state.on ? '#F4A261' : '#6c757d';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g stroke="${glowStroke}" stroke-width="1.8" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="4.5"/><line x1="6" y1="6" x2="8" y2="8"/><line x1="26" y1="6" x2="24" y2="8"/><line x1="2" y1="14" x2="4.5" y2="14"/><line x1="30" y1="14" x2="27.5" y2="14"/></g><path d="M10 22h12v5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="${baseColor}"/><circle cx="16" cy="25.5" r="1.6" fill="${rimColor}"/><path d="M5 21C5 9 10 5 16 5s11 4 11 16z" fill="${rimColor}"/><path d="M7 20C7 11 11 7 16 7s9 4 9 13z" fill="${domeColor}"/><path d="M10 16C9 13 12 9 15 8" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.8"/><ellipse cx="16" cy="21" rx="11" ry="2.5" fill="${rimColor}"/><ellipse cx="16" cy="20.5" rx="9.5" ry="1.8" fill="${domeColor}"/></svg>`;
+
+      if (favicon) {
+        favicon.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+      }
+      if (pageIcon) {
+        pageIcon.innerHTML = svg;
+        pageIcon.style.filter = state.on ? `drop-shadow(0 0 10px ${state.color}99)` : 'none';
+      }
+    }
+
+    // Flicker-free DOM update: only touch elements when their value actually changes
+    function render(state) {
+      if (!state) return;
+
+      if (on.checked !== state.on) {
+        on.checked = state.on;
+      }
+
+      const bVal = Number(state.brightness);
+      if (document.activeElement !== brightness && Number(brightness.value) !== bVal) {
+        brightness.value = bVal;
+        brightnessVal.textContent = bVal;
+      }
+
+      if (document.activeElement !== color && color.value.toLowerCase() !== state.color.toLowerCase()) {
+        color.value = state.color;
+        hexVal.textContent = state.color.toUpperCase();
+      }
+
+      if (state.rgbOn !== undefined && rgbOn.checked !== state.rgbOn) {
+        rgbOn.checked = state.rgbOn;
+      }
+
+      if (state.rgbBrightness !== undefined && document.activeElement !== rgbBrightness && Number(rgbBrightness.value) !== state.rgbBrightness) {
+        rgbBrightness.value = state.rgbBrightness;
+        rgbBrightnessVal.textContent = state.rgbBrightness;
+      }
+
+      if (state.rgbColor && document.activeElement !== rgbColor && rgbColor.value.toLowerCase() !== state.rgbColor.toLowerCase()) {
+        rgbColor.value = state.rgbColor;
+        rgbHexVal.textContent = state.rgbColor.toUpperCase();
+      }
+
+      if (!lastState || lastState.on !== state.on || lastState.color !== state.color) {
+        updateIcon(state);
+      }
+
+      lastState = { ...state };
+    }
+
+    async function request(options) {
+      const response = await fetch('/api/state', options);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+
+    // Background poll: does NOT disable controls, avoiding flicker
+    async function refresh() {
+      if (busy || document.activeElement === brightness || document.activeElement === color || document.activeElement === rgbColor || document.activeElement === rgbBrightness) return;
+      try {
+        const state = await request();
+        render(state);
+        initialized = true;
+        statusError.textContent = '';
+        statusText.textContent = 'Live';
+        statusDot.className = 'status-dot';
+      } catch (error) {
+        statusText.textContent = 'Offline';
+        statusDot.className = 'status-dot error';
+        statusError.textContent = `Sync error: ${error.message}`;
+      }
+    }
+
+    async function sendUpdate(payload) {
+      if (busy) return;
+      busy = true;
+      statusDot.className = 'status-dot syncing';
+      statusText.textContent = 'Updating';
+      try {
+        const state = await request({
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        render(state);
+        statusError.textContent = '';
+        statusText.textContent = 'Live';
+        statusDot.className = 'status-dot';
+      } catch (error) {
+        statusDot.className = 'status-dot error';
+        statusText.textContent = 'Error';
+        statusError.textContent = `Unable to update light: ${error.message}`;
+      } finally {
+        busy = false;
+      }
+    }
+
+    // Interactive events
+    on.addEventListener('change', () => {
+      sendUpdate({ on: on.checked });
+    });
+
+    // Real-time slider number display while dragging
+    brightness.addEventListener('input', () => {
+      brightnessVal.textContent = brightness.value;
+    });
+
+    // Commit change when released
+    brightness.addEventListener('change', () => {
+      sendUpdate({ brightness: Number(brightness.value) });
+    });
+
+    // Real-time hex label while picking color
+    color.addEventListener('input', () => {
+      hexVal.textContent = color.value.toUpperCase();
+    });
+
+    // Commit change on color selection
+    color.addEventListener('change', () => {
+      sendUpdate({ color: color.value });
+    });
+
+    // RGB LED events
+    rgbOn.addEventListener('change', () => {
+      sendUpdate({ rgbOn: rgbOn.checked });
+    });
+
+    rgbBrightness.addEventListener('input', () => {
+      rgbBrightnessVal.textContent = rgbBrightness.value;
+    });
+
+    rgbBrightness.addEventListener('change', () => {
+      sendUpdate({ rgbBrightness: Number(rgbBrightness.value) });
+    });
+
+    rgbColor.addEventListener('input', () => {
+      rgbHexVal.textContent = rgbColor.value.toUpperCase();
+    });
+
+    rgbColor.addEventListener('change', () => {
+      sendUpdate({ rgbColor: rgbColor.value });
+    });
+
+    document.querySelectorAll('.rgb-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.color;
+        rgbColor.value = c;
+        rgbHexVal.textContent = c.toUpperCase();
+        sendUpdate({ rgbColor: c, rgbOn: true });
+      });
+    });
+
+    // Initialize
+    loadFavorites();
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
