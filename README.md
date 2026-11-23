@@ -26,7 +26,7 @@ The default configuration targets the ESP32-C3 (e.g., ESP32-C3-DevKitM-1 or ESP3
 
 ## Build and Upload
 
-1. Install [PlatformIO](https://platformio.org/install).
+1. Install [PlatformIO](https://platformio.org/install - `brew install platformio`)
 2. Copy `include/wifi_credentials.example.h` to `include/wifi_credentials.h` and supply your 2.4 GHz Wi-Fi credentials (this file is git-ignored).
 3. Build and upload firmware:
    ```sh
@@ -36,7 +36,11 @@ The default configuration targets the ESP32-C3 (e.g., ESP32-C3-DevKitM-1 or ESP3
    ```sh
    pio run -t uploadfs
    ```
-5. Open the serial monitor (115200 baud) or browse to [http://bright.local](http://bright.local).
+5. Open the serial monitor (115200 baud)
+    ```sh
+    pio device monitor -p /dev/cu.usbmodem3101 -b 115200
+    ```
+Browse to [http://bright.local](http://bright.local).
 
 ## JSON API
 
