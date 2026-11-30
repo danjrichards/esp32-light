@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <ArduinoOTA.h>
 #include <Adafruit_NeoPixel.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
@@ -13,6 +14,7 @@ constexpr int PWM_FREQUENCY = 5000;
 constexpr int PWM_RESOLUTION = 8;
 constexpr int BRIGHTNESS_STEP = 8;
 constexpr unsigned long SWITCH_DEBOUNCE_MS = 30;
+constexpr unsigned long TIMER_MAX_SECONDS = 24UL * 60 * 60;
 
 struct LightState {
   bool on = false;
@@ -26,6 +28,10 @@ struct LightState {
   uint8_t rgbRed = 255;
   uint8_t rgbGreen = 255;
   uint8_t rgbBlue = 255;
+
+  bool timerActive = false;
+  uint32_t timerEndMs = 0;
+  uint32_t timerTotalSeconds = 0;
 };
 
 LightState state;
@@ -54,8 +60,42 @@ void updateOutputs() {
   ring.show();
 }
 
+void cancelTimer() {
+  if (!state.timerActive) return;
+  state.timerActive = false;
+  state.timerEndMs = 0;
+  state.timerTotalSeconds = 0;
+  Serial.println("[TIMER] Cancelled");
+}
+
+uint32_t timerRemainingSeconds() {
+  if (!state.timerActive) return 0;
+  const int32_t remainingMs = static_cast<int32_t>(state.timerEndMs - millis());
+  return remainingMs > 0 ? (static_cast<uint32_t>(remainingMs) + 999) / 1000 : 0;
+}
+
+void startTimer(uint32_t seconds) {
+  state.timerTotalSeconds = seconds;
+  state.timerEndMs = millis() + seconds * 1000UL;
+  state.timerActive = true;
+  state.on = true;
+  updateOutputs();
+  Serial.printf("[TIMER] Started: %lu s\n", static_cast<unsigned long>(seconds));
+}
+
+void updateTimer() {
+  if (!state.timerActive) return;
+  if (static_cast<int32_t>(state.timerEndMs - millis()) > 0) return;
+  state.timerActive = false;
+  state.timerEndMs = 0;
+  state.timerTotalSeconds = 0;
+  state.on = false;
+  updateOutputs();
+  Serial.println("[TIMER] Expired; light off");
+}
+
 void sendState() {
-  StaticJsonDocument<256> document;
+  StaticJsonDocument<384> document;
   document["on"] = state.on;
   document["brightness"] = state.brightness;
   char color[8];
@@ -66,6 +106,9 @@ void sendState() {
   char rgbColor[8];
   snprintf(rgbColor, sizeof(rgbColor), "#%02x%02x%02x", state.rgbRed, state.rgbGreen, state.rgbBlue);
   document["rgbColor"] = rgbColor;
+  document["timerActive"] = state.timerActive;
+  document["timerRemaining"] = timerRemainingSeconds();
+  document["timerTotal"] = state.timerTotalSeconds;
   String response;
   serializeJson(document, response);
   server.send(200, "application/json", response);
@@ -114,6 +157,8 @@ void handleUpdate() {
   }
 
   LightState next = state;
+  bool powerChanged = false;
+  long timerSeconds = -1;
   for (JsonPair field : document.as<JsonObject>()) {
     const char* key = field.key().c_str();
     JsonVariant value = field.value();
@@ -123,6 +168,7 @@ void handleUpdate() {
         return;
       }
       next.on = value.as<bool>();
+      powerChanged = true;
     } else if (strcmp(key, "brightness") == 0) {
       if (!value.is<int>() || value.as<int>() < 1 || value.as<int>() > 255) {
         sendError(400, "brightness must be an integer from 1 to 255");
@@ -151,12 +197,27 @@ void handleUpdate() {
         sendError(400, "rgbColor must be a string in #RRGGBB format");
         return;
       }
+    } else if (strcmp(key, "timerSeconds") == 0) {
+      if (!value.is<long>() || value.as<long>() < 0 || value.as<long>() > static_cast<long>(TIMER_MAX_SECONDS)) {
+        sendError(400, "timerSeconds must be an integer from 0 to 86400");
+        return;
+      }
+      timerSeconds = value.as<long>();
     } else {
       sendError(400, "Unknown state field");
       return;
     }
   }
   state = next;
+  if (timerSeconds >= 0) {
+    if (timerSeconds == 0) {
+      cancelTimer();
+    } else {
+      startTimer(static_cast<uint32_t>(timerSeconds));
+    }
+  } else if (powerChanged) {
+    cancelTimer();
+  }
   updateOutputs();
   sendState();
 }
@@ -231,6 +292,7 @@ void updateEncoderSwitch() {
                   stableReading == LOW ? "PRESSED (LOW)" : "RELEASED (HIGH)", ENCODER_SW_PIN);
     if (stableReading == LOW) {
       state.on = !state.on;
+      cancelTimer();
       Serial.printf("[SWITCH] Light toggled to %s\n", state.on ? "ON" : "OFF");
       updateOutputs();
     }
@@ -267,9 +329,10 @@ void setup() {
     WiFi.setTxPower(WIFI_POWER_8_5dBm); // Prevents brownout/RF distortion on ESP32-C3
     // diagnostics
     WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
-        Serial.printf("Wi-Fi disconnect reason: %u\n", info.wifi_sta_disconnected.reason);
+      Serial.printf("Wi-Fi disconnect reason: %u\n", info.wifi_sta_disconnected.reason);
     }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.setSleep(false);
     Serial.println("Connecting to Wi-Fi...");
   }
   setupServer();
@@ -278,7 +341,9 @@ void setup() {
 void loop() {
   updateEncoder();
   updateEncoderSwitch();
+  updateTimer();
   server.handleClient();
+  ArduinoOTA.handle();
 
   static unsigned long lastPinReport = 0;
   if (millis() - lastPinReport >= 2000) {
@@ -308,6 +373,8 @@ void loop() {
           Serial.println("mDNS failed to start; use the IP address above.");
         }
       }
+      ArduinoOTA.setHostname("bright");
+      ArduinoOTA.begin();
     } else if (strlen(WIFI_SSID) != 0) {
       if (mdnsStarted) {
         MDNS.end();

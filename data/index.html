@@ -392,7 +392,7 @@
         <div class="row">
             <div>
             <div class="label-title">Power</div>
-            <div class="label-subtitle" id="power-sub">Turn desk light on/off</div>
+            <!-- <div class="label-subtitle" id="power-sub">Turn desk light on/off</div> -->
             </div>
             <label class="toggle-switch">
             <input id="on" type="checkbox">
@@ -402,21 +402,19 @@
 
         <div class="row" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
             <div class="range-header">
-            <div>
-                <div class="label-title">Brightness</div>
-                <div class="label-subtitle">Adjust light intensity</div>
-            </div>
-            <span id="brightness-val" class="range-val">128</span>
+                <span class="label-title">Brightness</span>
+                <!-- <div class="label-subtitle">Adjust light intensity</div> -->
+                <span id="brightness-val" class="range-val">128</span>
             </div>
             <div class="range-group">
-            <input id="brightness" type="range" min="1" max="255" value="128">
+                <input id="brightness" type="range" min="1" max="255" value="128">
             </div>
         </div>
 
         <div class="row" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
           <div>
             <div class="label-title">Ring Light Color</div>
-            <div class="label-subtitle">12-LED addressable ring hue</div>
+            <!-- <div class="label-subtitle">12-LED addressable ring hue</div> -->
           </div>
           <div class="color-picker-wrapper">
             <span id="hex-val" class="hex-label">#FFFFFF</span>
@@ -464,8 +462,8 @@
       <div class="control-card">
         <div class="row">
           <div>
-            <div class="label-title">RGB LED (Pins 0, 1, 2)</div>
-            <div class="label-subtitle">Independent indicator / accent LED</div>
+            <div class="label-title">RGB LED</div>
+            <!-- <div class="label-subtitle">(Pins 0, 1, 2) - Independent indicator / accent LED</div> -->
           </div>
           <label class="toggle-switch">
             <input id="rgb-on" type="checkbox">
@@ -500,6 +498,25 @@
           <button type="button" class="rgb-quick-btn restore-btn" data-color="#FFFFFF" style="border-left: 3px solid #FFFFFF;">Wht</button>
         </div>
       </div>
+
+      <!-- Countdown timer card -->
+      <div class="control-card">
+        <div class="row">
+          <div>
+            <div class="label-title">Countdown</div>
+            <div class="label-subtitle">Turns the light off when it runs out</div>
+          </div>
+          <span id="timer-remaining" class="range-val">Off</span>
+        </div>
+        <div class="preset-grid" style="margin-top: 0.85rem;">
+          <button type="button" class="restore-btn timer-btn" data-minutes="5">5m</button>
+          <button type="button" class="restore-btn timer-btn" data-minutes="10">10m</button>
+          <button type="button" class="restore-btn timer-btn" data-minutes="15">15m</button>
+          <button type="button" class="restore-btn timer-btn" data-minutes="30">30m</button>
+          <button type="button" class="restore-btn timer-btn" data-minutes="60">1h</button>
+          <button type="button" class="restore-btn timer-btn" data-minutes="0">Off</button>
+        </div>
+      </div>
     </main>
 
     <p id="status" role="status"></p>
@@ -522,7 +539,8 @@
     const favicon = document.getElementById('favicon');
     const pageIcon = document.getElementById('light-icon');
     const storeButtons = document.querySelectorAll('.store-btn');
-    const restoreButtons = document.querySelectorAll('.restore-btn');
+    const restoreButtons = document.querySelectorAll('#restore-grid .restore-btn');
+    const timerRemainingEl = document.getElementById('timer-remaining');
 
     let busy = false;
     let initialized = false;
@@ -617,6 +635,42 @@
       });
     });
 
+    // Countdown timer: server owns the deadline, the page ticks locally between polls.
+    let timerEndsAt = 0;
+
+    function formatRemaining(seconds) {
+      const total = Math.max(0, Math.ceil(seconds));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return h > 0
+        ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+        : `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderTimer() {
+      if (!timerEndsAt) {
+        timerRemainingEl.textContent = 'Off';
+        return;
+      }
+      const left = (timerEndsAt - Date.now()) / 1000;
+      if (left <= 0) {
+        timerEndsAt = 0;
+        timerRemainingEl.textContent = 'Off';
+        return;
+      }
+      timerRemainingEl.textContent = formatRemaining(left);
+    }
+
+    setInterval(renderTimer, 500);
+
+    document.querySelectorAll('.timer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const minutes = Number(btn.dataset.minutes);
+        sendUpdate({ timerSeconds: minutes * 60 });
+      });
+    });
+
     function updateIcon(state) {
       const domeColor = state.on ? state.color : '#6c757d';
       const glowStroke = state.on ? state.color : 'transparent';
@@ -668,6 +722,16 @@
 
       if (!lastState || lastState.on !== state.on || lastState.color !== state.color) {
         updateIcon(state);
+      }
+
+      // Re-sync the countdown only on change or real drift, so local ticking stays smooth.
+      if (state.timerActive !== undefined) {
+        const serverLeft = state.timerActive ? Number(state.timerRemaining) : 0;
+        const localLeft = timerEndsAt ? (timerEndsAt - Date.now()) / 1000 : 0;
+        if (!state.timerActive || !timerEndsAt || Math.abs(serverLeft - localLeft) > 2) {
+          timerEndsAt = state.timerActive ? Date.now() + serverLeft * 1000 : 0;
+        }
+        renderTimer();
       }
 
       lastState = { ...state };

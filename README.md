@@ -53,9 +53,14 @@ Returns the current state of both the addressable ring and the discrete RGB LED:
   "color": "#ffd166",
   "rgbOn": false,
   "rgbBrightness": 128,
-  "rgbColor": "#ff0000"
+  "rgbColor": "#ff0000",
+  "timerActive": true,
+  "timerRemaining": 1234,
+  "timerTotal": 1800
 }
 ```
+
+`timerRemaining` is seconds left (rounded up); `timerTotal` is the duration that was set.
 
 ### `PUT /api/state`
 Accepts a JSON object containing any subset of:
@@ -65,6 +70,7 @@ Accepts a JSON object containing any subset of:
 - `rgbOn` (boolean)
 - `rgbBrightness` (integer 1–255)
 - `rgbColor` (string `#RRGGBB`)
+- `timerSeconds` (integer 0–86400; `0` cancels, any other value starts a countdown and turns the light on)
 
 Example:
 ```sh
